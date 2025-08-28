@@ -1,0 +1,35 @@
+[
+  { "model": "pos.category", "pk": 1, "fields": { "name": "Emulsion" } },
+  { "model": "pos.category", "pk": 2, "fields": { "name": "Weather" } },
+  { "model": "pos.category", "pk": 3, "fields": { "name": "Primer" } },
+  { "model": "pos.category", "pk": 4, "fields": { "name": "Wallputty" } },
+  { "model": "pos.category", "pk": 5, "fields": { "name": "Gutka" } },
+
+  { "model": "pos.product", "pk": 1, "fields": { "category": 1, "name": "Emulsion SV", "unit": "Bucket", "cost_price": 1000, "stock": 0 } },
+  { "model": "pos.product", "pk": 2, "fields": { "category": 1, "name": "Emulsion SV", "unit": "Bag", "cost_price": 700, "stock": 0 } },
+  { "model": "pos.product", "pk": 3, "fields": { "category": 1, "name": "Emulsion Eco", "unit": "Bucket", "cost_price": 1720, "stock": 0 } },
+  { "model": "pos.product", "pk": 4, "fields": { "category": 1, "name": "Emulsion Eco", "unit": "Bag", "cost_price": 1220, "stock": 0 } },
+  { "model": "pos.product", "pk": 5, "fields": { "category": 1, "name": "Emulsion Eco", "unit": "Gallon", "cost_price": 520, "stock": 0 } },
+  { "model": "pos.product", "pk": 6, "fields": { "category": 1, "name": "Emulsion", "unit": "Quarter", "cost_price": 210, "stock": 0 } },
+
+  { "model": "pos.product", "pk": 7, "fields": { "category": 2, "name": "Weather", "unit": "Bucket", "cost_price": 3260, "stock": 0 } },
+  { "model": "pos.product", "pk": 8, "fields": { "category": 2, "name": "Weather", "unit": "Gallon", "cost_price": 910, "stock": 0 } },
+  { "model": "pos.product", "pk": 9, "fields": { "category": 2, "name": "Weather", "unit": "Quarter", "cost_price": 320, "stock": 0 } },
+  { "model": "pos.product", "pk": 10, "fields": { "category": 2, "name": "Weather Putty", "unit": "Gallon", "cost_price": 0, "stock": 0 } },
+
+  { "model": "pos.product", "pk": 11, "fields": { "category": 3, "name": "Primer Exterior", "unit": "Bucket", "cost_price": 2000, "stock": 0 } },
+  { "model": "pos.product", "pk": 12, "fields": { "category": 3, "name": "Primer Exterior", "unit": "Gallon", "cost_price": 550, "stock": 0 } },
+  { "model": "pos.product", "pk": 13, "fields": { "category": 3, "name": "Primer Interior", "unit": "Bucket", "cost_price": 1820, "stock": 0 } },
+  { "model": "pos.product", "pk": 14, "fields": { "category": 3, "name": "Primer Interior", "unit": "Gallon", "cost_price": 500, "stock": 0 } },
+
+  { "model": "pos.product", "pk": 15, "fields": { "category": 4, "name": "Wallputty", "unit": "Bag", "cost_price": 500, "stock": 0 } },
+  { "model": "pos.product", "pk": 16, "fields": { "category": 4, "name": "Wallputty SV", "unit": "Bucket", "cost_price": 1100, "stock": 0 } },
+  { "model": "pos.product", "pk": 17, "fields": { "category": 4, "name": "Wallputty SP", "unit": "Bucket", "cost_price": 1500, "stock": 0 } },
+  { "model": "pos.product", "pk": 18, "fields": { "category": 4, "name": "Wallputty Exterior", "unit": "Bucket", "cost_price": 2000, "stock": 0 } },
+  { "model": "pos.product", "pk": 19, "fields": { "category": 4, "name": "Wallputty SP", "unit": "Gallon", "cost_price": 430, "stock": 0 } },
+  { "model": "pos.product", "pk": 20, "fields": { "category": 4, "name": "Wallputty SV", "unit": "Bag", "cost_price": 800, "stock": 0 } },
+  { "model": "pos.product", "pk": 21, "fields": { "category": 4, "name": "Wallputty SP", "unit": "Bag", "cost_price": 1200, "stock": 0 } },
+  { "model": "pos.product", "pk": 22, "fields": { "category": 4, "name": "Wallputty Exterior", "unit": "Gallon", "cost_price": 500, "stock": 0 } },
+
+  { "model": "pos.product", "pk": 23, "fields": { "category": 5, "name": "Gutka", "unit": "Bag", "cost_price": 500, "stock": 0 } }
+]

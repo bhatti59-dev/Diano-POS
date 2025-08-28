@@ -1,0 +1,22 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Product Form{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">
+        {% if product %}Edit Product{% else %}Add New Product{% endif %}
+    </h2>
+
+    <div class="card shadow p-4">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary">
+                {% if product %}Update{% else %}Save{% endif %}
+            </button>
+            <a href="{% url 'product_list' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

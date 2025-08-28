@@ -1,0 +1,60 @@
+{% extends "pos/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">Dashboard</h2>
+
+    <div class="row">
+        <!-- Products -->
+        <div class="col-md-3">
+            <div class="card text-white bg-primary mb-3 shadow">
+                <div class="card-body">
+                    <h5 class="card-title">Products</h5>
+                    <p class="card-text fs-4">{{ total_products }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories -->
+        <div class="col-md-3">
+            <div class="card text-white bg-success mb-3 shadow">
+                <div class="card-body">
+                    <h5 class="card-title">Categories</h5>
+                    <p class="card-text fs-4">{{ total_categories }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customers -->
+        <div class="col-md-3">
+            <div class="card text-white bg-info mb-3 shadow">
+                <div class="card-body">
+                    <h5 class="card-title">Customers</h5>
+                    <p class="card-text fs-4">{{ total_customers }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales -->
+        <div class="col-md-3">
+            <div class="card text-white bg-warning mb-3 shadow">
+                <div class="card-body">
+                    <h5 class="card-title">Sales</h5>
+                    <p class="card-text fs-4">{{ total_sales }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue -->
+        <div class="col-md-3">
+            <div class="card text-white bg-danger mb-3 shadow">
+                <div class="card-body">
+                    <h5 class="card-title">Revenue</h5>
+                    <p class="card-text fs-4">${{ total_revenue }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

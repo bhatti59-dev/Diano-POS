@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Customer Display</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: black;
+            color: white;
+            text-align: center;
+        }
+        .slide {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .slide img {
+            max-width: 80%;
+            max-height: 70vh;
+        }
+        .slide h2, .slide p {
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    {% for slide in slides %}
+        <div class="slide">
+            {% if slide.image %}
+                <img src="{{ slide.image.url }}" alt="{{ slide.title }}">
+            {% endif %}
+            <h2>{{ slide.title }}</h2>
+            <p>{{ slide.message }}</p>
+        </div>
+    {% endfor %}
+
+    <script>
+        let slides = document.querySelectorAll(".slide");
+        let index = 0;
+
+        function showSlide(i) {
+            slides.forEach(s => s.style.display = "none");
+            slides[i].style.display = "flex";
+        }
+
+        function nextSlide() {
+            index = (index + 1) % slides.length;
+            showSlide(index);
+        }
+
+        // Show first slide
+        if (slides.length > 0) {
+            showSlide(0);
+            setInterval(nextSlide, 5000); // change every 5 sec
+        }
+    </script>
+</body>
+</html>

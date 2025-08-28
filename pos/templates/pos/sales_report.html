@@ -1,0 +1,43 @@
+{% extends "pos/base.html" %}
+{% block title %}Sales Report{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">Sales Report (Last 30 Days)</h2>
+
+    <div class="alert alert-info">
+        Period: <strong>{{ start }} → {{ end }}</strong> |
+        Total Revenue: <strong>Rs. {{ total_30d }}</strong>
+    </div>
+
+    <div class="card shadow p-3">
+        <canvas id="salesChart"></canvas>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('salesChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ labels|safe }},
+        datasets: [{
+            label: 'Daily Revenue (Rs.)',
+            data: {{ data|safe }},
+            fill: false,
+            tension: 0.25
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: true } },
+        scales: {
+            x: { title: { display: true, text: 'Date' }},
+            y: { title: { display: true, text: 'Revenue (Rs.)' }, beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}

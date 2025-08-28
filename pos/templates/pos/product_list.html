@@ -1,0 +1,28 @@
+{% extends "pos/base.html" %}
+{% block title %}Product List{% endblock %}
+{% block content %}
+<h2>Products</h2>
+<a class="btn btn-primary mb-3" href="{% url 'product_create' %}">Add Product</a>
+<table class="table table-bordered">
+    <thead>
+        <tr><th>ID</th><th>Name</th><th>Category</th><th>Unit</th><th>Cost Price</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for product in products %}
+        <tr>
+            <td>{{ product.id }}</td>
+            <td>{{ product.name }}</td>
+            <td>{{ product.category.name }}</td>
+            <td>{{ product.unit }}</td>
+            <td>{{ product.cost_price }}</td>
+            <td>
+                <a class="btn btn-warning btn-sm" href="{% url 'product_update' product.id %}">Edit</a>
+                <a class="btn btn-danger btn-sm" href="{% url 'product_delete' product.id %}">Delete</a>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="6">No products found.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

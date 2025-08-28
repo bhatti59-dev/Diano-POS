@@ -1,0 +1,25 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Delete Sale{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Delete Sale</h2>
+
+    <div class="alert alert-danger">
+        <p>Are you sure you want to delete this sale?</p>
+        <ul>
+            <li><strong>Customer:</strong> {{ sale.customer.name }}</li>
+            <li><strong>Product:</strong> {{ sale.product.name }}</li>
+            <li><strong>Quantity:</strong> {{ sale.quantity }}</li>
+            <li><strong>Total Price:</strong> ${{ sale.total_price }}</li>
+        </ul>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <a href="{% url 'sale_list' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}
