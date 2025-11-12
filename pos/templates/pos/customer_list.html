@@ -3,6 +3,19 @@
 {% block title %}Customers{% endblock %}
 
 {% block content %}
+<h4 class="mb-3">Customers</h4>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <input type="search" class="form-control" name="q"
+           placeholder="Name / Phone"
+           value="{{ q|default:'' }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href=".">Clear</a>{% endif %}
+  </div>
+</form>
+
 <div class="container mt-4">
     <h2 class="mb-4">Customers</h2>
 

@@ -1,0 +1,135 @@
+{% extends "pos/base.html" %}
+{% load humanize %}
+{% block title %}Purchase Payments Report{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">Purchase Payments Report</h4>
+
+<!-- Chart.js (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title mb-3">Last 30 Days Purchase Payments</h6>
+    <canvas id="purchasePaymentsTrend" height="80"></canvas>
+  </div>
+</div>
+
+<!-- Provide safe JSON with defaults so charts never break -->
+<script id="pp-trend-labels" type="application/json">{{ trend_labels|default:"[]"|safe }}</script>
+<script id="pp-trend-data" type="application/json">{{ trend_data|default:"[]"|safe }}</script>
+
+<script>
+  (function () {
+    const labels = JSON.parse(document.getElementById('pp-trend-labels').textContent || "[]");
+    const data   = JSON.parse(document.getElementById('pp-trend-data').textContent || "[]");
+    const ctx    = document.getElementById('purchasePaymentsTrend').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Payments',
+          data,
+          fill: false,
+          tension: 0.25
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }},
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  })();
+</script>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-auto">
+    <label class="form-label mb-0">Start</label>
+    <input type="date" class="form-control" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+  </div>
+  <div class="col-auto">
+    <label class="form-label mb-0">End</label>
+    <input type="date" class="form-control" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+  </div>
+  <div class="col-auto">
+    <label class="form-label mb-0">Method</label>
+    <select class="form-select" name="method">
+      <option value="">All</option>
+      <option value="CASH" {% if method == "CASH" %}selected{% endif %}>Cash</option>
+      <option value="CARD" {% if method == "CARD" %}selected{% endif %}>Card</option>
+      <option value="BANK" {% if method == "BANK" %}selected{% endif %}>Bank Transfer</option>
+      <option value="OTHER" {% if method == "OTHER" %}selected{% endif %}>Other</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label mb-0">Search</label>
+    <input type="search" class="form-control" name="q"
+           placeholder="PO # / Supplier / Txn ID"
+           value="{{ q|default:'' }}">
+  </div>
+  <div class="col-auto align-self-end">
+    <button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn btn-outline-secondary"
+       href="{% url 'export_purchase_payments_csv' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&method={{ method }}&q={{ q|default:'' }}">
+      Export CSV
+    </a>
+    <a class="btn btn-outline-secondary"
+       href="{% url 'export_purchase_payments_excel' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&method={{ method }}&q={{ q|default:'' }}">
+      Export Excel
+    </a>
+  </div>
+</form>
+
+<div class="mb-3">
+  <strong>Total:</strong> {{ total|floatformat:2|intcomma }}
+</div>
+
+{% if by_method %}
+<table class="table table-sm table-bordered w-auto mb-4">
+  <thead>
+    <tr>
+      <th>Method</th>
+      <th class="text-end">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in by_method %}
+    <tr>
+      <td>{{ row.method }}</td>
+      <td class="text-end">{{ row.total|floatformat:2|intcomma }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<table class="table table-striped table-hover">
+  <thead>
+    <tr>
+      <th>Date/Time</th>
+      <th>PO #</th>
+      <th>Supplier</th>
+      <th>Method</th>
+      <th>Txn ID</th>
+      <th class="text-end">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.date|date:"Y-m-d H:i" }}</td>
+      <td><a href="{% url 'purchase_order_detail' p.order_id %}">{{ p.order_id }}</a></td>
+      <td>{{ p.order.supplier.name }}</td>
+      <td>{{ p.get_method_display }}</td>
+      <td>{{ p.transaction_id }}</td>
+      <td class="text-end">{{ p.amount|floatformat:2|intcomma }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-center text-muted">No payments found for the selected filters.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

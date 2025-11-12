@@ -1,0 +1,366 @@
+{% extends "pos/base.html" %}
+{% block title %}New Sale Order{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>🛒 Create Sale Order</h2>
+
+  <form method="post" id="sale-order-form" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Customer</label>
+        {{ form.customer }}
+        {{ form.customer.errors }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Sale Date/Time</label>
+        {{ form.sale_date }}
+      </div>
+    </div>
+
+    <div class="card my-3">
+      <div class="card-header bg-white fw-semibold">Customer Balance & Order Meta</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label d-flex align-items-center justify-content-between">
+              <span>Previous Balance</span>
+              <span class="form-check form-switch ms-2">
+                <input class="form-check-input" type="checkbox" id="toggle-edit-prev">
+                <label class="form-check-label small" for="toggle-edit-prev">Edit</label>
+              </span>
+            </label>
+            {{ form.previous_balance_display }}
+            {{ form.previous_balance }}
+            <div class="form-text">Auto-fetched from customer; you can override it.</div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Order Discount</label>
+            {{ form.discount_amount }}
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Order Payment Method</label>
+            {{ form.payment_method }}
+            <div class="form-text">If set to Credit, initial payment will be forced to 0.</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mt-2">
+          <div class="col-md-8">
+            <label class="form-label">Note</label>
+            {{ form.note }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Balance After Save</label>
+            <input type="text" id="id_balance_after" class="form-control" value="0.00" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h4>Products</h4>
+    {{ formset.management_form }}
+    <table class="table table-bordered" id="items-table">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Discount</th>
+          <th>Line Total</th>
+          <th style="width:80px">
+            <button type="button" class="btn btn-sm btn-success" id="add-row">+</button>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        {% for f in formset %}
+        <tr class="item-row">
+          <td>
+            {{ f.product }} {{ f.product.errors }}
+            <div class="small text-muted mt-1">
+              Stock: <strong class="stock-value" data-stock="0">0</strong>
+            </div>
+          </td>
+          <td>{{ f.quantity }} {{ f.quantity.errors }}</td>
+          <td>{{ f.unit_price }} {{ f.unit_price.errors }}</td>
+          <td>{{ f.discount }} {{ f.discount.errors }}</td>
+          <td class="line-total">0.00</td>
+          <td>
+            {{ f.DELETE }}
+            <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <template id="empty-form-template">
+      <tr class="item-row">
+        <td>
+          {{ formset.empty_form.product }}
+          <div class="small text-muted mt-1">
+            Stock: <strong class="stock-value" data-stock="0">0</strong>
+          </div>
+        </td>
+        <td>{{ formset.empty_form.quantity }}</td>
+        <td>{{ formset.empty_form.unit_price }}</td>
+        <td>{{ formset.empty_form.discount }}</td>
+        <td class="line-total">0.00</td>
+        <td>
+          {{ formset.empty_form.DELETE }}
+          <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+        </td>
+      </tr>
+    </template>
+
+    <div class="card my-3">
+      <div class="card-header bg-white fw-semibold">Payment on Save & Live Totals</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Payment Amount</label>
+            {{ form.pay_amount }}
+            <div id="credit-hint" class="text-muted small mt-1" style="display:none">Credit selected: payment forced to 0.00</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Method</label>
+            {{ form.pay_method }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Txn ID</label>
+            {{ form.pay_txn }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Totals (Live)</label>
+            <div class="border rounded p-2 bg-light">
+              <div class="d-flex justify-content-between"><span>Items Subtotal</span><strong id="so-subtotal">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Order Discount</span><strong id="so-discount">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Grand Total</span><strong id="so-grand">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Total Bill (Prev + Grand)</span><strong id="so-total-bill">0.00</strong></div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between"><span>Payment</span><strong id="so-paid">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Due (This Order)</span><strong id="so-due">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Balance After Save</span><strong id="so-balance-after">0.00</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" id="submit-btn">💾 Save & Print</button>
+    <a href="{% url 'sale_order_list' %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function(){
+  const toNum = v => parseFloat(v || 0) || 0;
+  const fmt = n => (Math.round(n*100)/100).toFixed(2);
+
+  const $form = $("#sale-order-form");
+  const $customer = $("#id_customer");
+  const $prevDisp = $("#id_previous_balance_display");
+  const $prevHidden = $("#id_previous_balance");
+  const $toggleEditPrev = $("#toggle-edit-prev");
+  const $disc = $("#id_discount_amount");
+  const $orderMethod = $("#id_payment_method");
+  const $payAmt = $("#id_pay_amount");
+  const $payMethod = $("#id_pay_method");
+  const $itemsBody = $("#items-body");
+  const tmpl = document.getElementById("empty-form-template").innerHTML;
+  const prefix = "{{ formset.prefix }}";
+  const $totalForms = $(`#id_${prefix}-TOTAL_FORMS`);
+
+  // helper: set previous balance fields
+  function setPrev(n){
+    $prevDisp.val(fmt(n));
+    $prevHidden.val(fmt(n));
+  }
+
+  // toggle edit prev
+  function updatePrevReadonly() {
+    const editable = $toggleEditPrev.is(":checked");
+    $prevDisp.prop("readonly", !editable);
+  }
+  updatePrevReadonly();
+  $toggleEditPrev.on("change", () => updatePrevReadonly());
+
+  // ✅ FIXED — removed `/pos/` from URL
+  async function fetchBalance(custId){
+    if (!custId) { setPrev(0); recalcAll(); return; }
+    try {
+      const res = await fetch(`/api/customer/${custId}/balance/`);
+      if (!res.ok) throw new Error("fetch error");
+      const data = await res.json();
+      setPrev(data.balance || 0);
+    } catch (e) {
+      console.error("Balance fetch failed:", e);
+      setPrev(0);
+    }
+    recalcAll();
+  }
+
+  // per row helpers
+  function $rowInputs($row){
+    return {
+      product: $row.find('select[name$="-product"]'),
+      qty: $row.find('input[name$="-quantity"]'),
+      price: $row.find('input[name$="-unit_price"]'),
+      disc: $row.find('input[name$="-discount"]'),
+      del: $row.find('input[name$="-DELETE"]'),
+      stockEl: $row.find('.stock-value'),
+    };
+  }
+
+  async function fetchProductInfo(id){
+    if (!id) return null;
+    const res = await fetch(`/pos/api/product/${id}/info/`);
+    if (!res.ok) return null;
+    return await res.json();
+  }
+
+  async function onProductChange($row){
+    const {product, price, stockEl} = $rowInputs($row);
+    const id = product.val();
+    if (!id) { stockEl.text('0').attr('data-stock','0'); recalcRow($row); recalcAll(); return; }
+    const info = await fetchProductInfo(id);
+    if (info){
+      if (!price.val() || toNum(price.val()) === 0) price.val(fmt(info.unit_price || 0));
+      stockEl.text(info.stock || 0).attr('data-stock', info.stock || 0);
+    } else {
+      stockEl.text('0').attr('data-stock','0');
+    }
+    recalcRow($row);
+    recalcAll();
+  }
+
+  function rowTotal($row){
+    const {qty, price, disc} = $rowInputs($row);
+    return Math.max(0, (toNum(qty.val()) * toNum(price.val())) - toNum(disc.val()));
+  }
+
+  function recalcRow($row){ $row.find(".line-total").text(fmt(rowTotal($row))); }
+
+  // totals
+  function subtotal(){
+    let s = 0;
+    $itemsBody.find("tr.item-row").each(function(){
+      const $r = $(this);
+      const {del} = $rowInputs($r);
+      if (del.prop("checked")) return;
+      s += rowTotal($r);
+    });
+    return s;
+  }
+
+  function enforceCredit(){
+    if ($orderMethod.val() === "CREDIT"){
+      $payAmt.val("0.00").prop("disabled", true);
+      $("#credit-hint").show();
+    } else {
+      $payAmt.prop("disabled", false);
+      $("#credit-hint").hide();
+    }
+  }
+
+  function recalcAll(){
+    const sub = subtotal();
+    const disc = toNum($disc.val());
+    const grand = Math.max(0, sub - disc);
+    enforceCredit();
+    const paid = toNum($payAmt.val());
+    const prev = toNum($prevDisp.val());
+    const totalBill = prev + grand;
+    const due = Math.max(0, grand - paid);
+    const after = prev + due;
+
+    $("#so-subtotal").text(fmt(sub));
+    $("#so-discount").text(fmt(disc));
+    $("#so-grand").text(fmt(grand));
+    $("#so-total-bill").text(fmt(totalBill));
+    $("#so-paid").text(fmt(paid));
+    $("#so-due").text(fmt(due));
+    $("#so-balance-after").text(fmt(after));
+    $("#id_balance_after").val(fmt(after));
+
+    $prevHidden.val(fmt(prev));
+    validateAllStocks();
+  }
+
+  function validateRowStock($row){
+    const {qty, stockEl} = $rowInputs($row);
+    const q = toNum(qty.val()), stk = toNum(stockEl.attr("data-stock"));
+    const over = q > stk;
+    qty.toggleClass("is-invalid", over);
+    stockEl.toggleClass("text-danger fw-semibold", over);
+    return !over;
+  }
+
+  function validateAllStocks(){
+    let ok = true;
+    $itemsBody.find("tr.item-row:visible").each(function(){
+      const $r = $(this), {del} = $rowInputs($r);
+      if (del.prop("checked")) return;
+      ok = validateRowStock($r) && ok;
+    });
+    $("#submit-btn").prop("disabled", !ok);
+    return ok;
+  }
+
+  // add/remove rows
+  $("#add-row").on("click", function(){
+    let idx = parseInt($totalForms.val(), 10) || 0;
+    const html = tmpl.replace(/__prefix__/g, idx);
+    $itemsBody.append(html);
+    $totalForms.val(idx + 1);
+  });
+
+  $itemsBody.on("click", ".remove-row", function(){
+    const $tr = $(this).closest("tr");
+    const {del} = $rowInputs($tr);
+    if (del.length){
+      del.prop("checked", true);
+      $tr.hide();
+    } else {
+      $tr.remove();
+    }
+    recalcAll();
+  });
+
+  // bind events
+  $itemsBody.on("change", 'select[name$="-product"]', function(){ onProductChange($(this).closest("tr")); });
+  $itemsBody.on("input change", 'input[name$="-quantity"], input[name$="-unit_price"], input[name$="-discount"]', function(){
+    const $row = $(this).closest("tr");
+    recalcRow($row); validateRowStock($row); recalcAll();
+  });
+
+  $customer.on("change", function(){ fetchBalance($(this).val()); });
+  $disc.on("input change", recalcAll);
+  $payAmt.on("input change", recalcAll);
+  $orderMethod.on("change", recalcAll);
+
+  // initial setup
+  $itemsBody.find("tr.item-row").each(function(){
+    const $r = $(this);
+    recalcRow($r);
+    const {product} = $rowInputs($r);
+    if (product.val()) onProductChange($r);
+  });
+
+  if ($customer.val()) fetchBalance($customer.val()); else recalcAll();
+
+  // on submit: validate stock one last time
+  $form.on("submit", function(e){
+    if (!validateAllStocks()){ e.preventDefault(); return false; }
+    $("#submit-btn").prop("disabled", true).text("Saving…");
+  });
+});
+</script>
+{% endblock %}

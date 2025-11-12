@@ -1,0 +1,44 @@
+{% extends "pos/base.html" %}
+{% load static %}
+{% block title %}Add Payment{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>💳 Add Payment for Order #{{ order.id }}</h2>
+    <p><strong>Customer:</strong> {{ order.customer.name }}</p>
+    <p><strong>Grand Total:</strong> {{ order.grand_total }}</p>
+    <p><strong>Amount Due:</strong> {{ order.amount_due }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label">Amount</label>
+            {{ form.amount }}
+            {% if form.amount.errors %}
+                <div class="text-danger small">{{ form.amount.errors }}</div>
+            {% endif %}
+        </div>
+<div class="mb-3">
+  <label class="form-label">Date/Time</label>
+  {{ form.sale_date }}  {# or form.date / form.purchase_date / form.created_at #}
+</div>
+
+        <div class="mb-3">
+            <label class="form-label">Payment Method</label>
+            {{ form.method }}
+            {% if form.method.errors %}
+                <div class="text-danger small">{{ form.method.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Transaction ID (Optional)</label>
+            {{ form.transaction_id }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">💾 Save Payment</button>
+        <a href="{% url 'sale_order_detail' order.id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "pos/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+  <h3 class="mb-3">{{ order|default_if_none:"New" }} Purchase Order</h3>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="card mb-3">
+      <div class="card-header">Header</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Supplier</label>
+            {{ form.supplier }}
+            {% for e in form.supplier.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Discount Amount</label>
+            {{ form.discount_amount }}
+            {% for e in form.discount_amount.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-12">
+            <label class="form-label">Note</label>
+            {{ form.note }}
+            {% for e in form.note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+<div class="mb-3">
+  <label class="form-label">Date/Time</label>
+  {{ form.sale_date }}  {# or form.date / form.purchase_date / form.created_at #}
+</div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Items</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="add-row">Add line</button>
+      </div>
+      <div class="card-body">
+        {{ formset.management_form }}
+        <div id="formset-rows">
+          {% for f in formset.forms %}
+          <div class="row g-2 align-items-end formset-row mb-2">
+            <div class="col-md-5">
+              <label class="form-label">Product</label>
+              {{ f.product }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Qty</label>
+              {{ f.quantity }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Unit Price</label>
+              {{ f.unit_price }}
+            </div>
+            <div class="col-md-2">
+              <div class="form-check mt-4">
+                <label class="form-check-label">
+                  {{ f.DELETE }} Delete
+                </label>
+              </div>
+            </div>
+            {% if f.non_field_errors %}
+            <div class="col-12 text-danger small">{{ f.non_field_errors }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% if formset.non_form_errors %}
+        <div class="text-danger small">{{ formset.non_form_errors }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'purchase_order_list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function() {
+    const addBtn = document.getElementById('add-row');
+    const formsetRows = document.getElementById('formset-rows');
+    if (!addBtn || !formsetRows) return;
+
+    addBtn.addEventListener('click', function() {
+      const totalForms = document.getElementById('id_items-TOTAL_FORMS') || document.getElementById('id_purchaseitem_set-TOTAL_FORMS') || document.querySelector('[name$="TOTAL_FORMS"]');
+      const prefix = (totalForms && totalForms.id.split('-')[0]) || 'purchaseitem_set';
+      const idx = parseInt(totalForms.value, 10);
+
+      // find a row to clone
+      const row = formsetRows.querySelector('.formset-row');
+      if (!row) return;
+      const clone = row.cloneNode(true);
+
+      // reset inputs
+      clone.querySelectorAll('input, select').forEach(el => {
+        if (el.name) {
+          el.name = el.name.replace(new RegExp(prefix + '-\\d+-'), prefix + '-' + idx + '-');
+          el.id = el.id.replace(new RegExp(prefix + '-\\d+-'), prefix + '-' + idx + '-');
+        }
+        if (el.type === 'number' || el.tagName === 'SELECT' || el.type === 'text') el.value = '';
+        if (el.type === 'checkbox') el.checked = false;
+      });
+
+      totalForms.value = idx + 1;
+      formsetRows.appendChild(clone);
+    });
+  })();
+</script>
+{% endblock %}

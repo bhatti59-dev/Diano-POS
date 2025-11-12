@@ -1,0 +1,256 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}POS System{% endblock %}</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  {% block extra_head %}{% endblock %}
+
+  <style>
+    :root { --sidebar-w: 240px; }
+    body { background-color: #f8f9fa; }
+
+    /* Layout wrapper (sidebar + content) */
+    .layout { display: flex; min-height: 100vh; width: 100%; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: #ffffff;
+      color: #1f2937;
+      flex-shrink: 0;
+      border-right: 1px solid #e5e7eb;
+      overflow-y: auto;
+      transition: width .2s ease, transform .2s ease;
+    }
+    .sidebar.collapsed { width: 0; border-right: 0; overflow: hidden; }
+    .sidebar .brand {
+      padding: 16px 20px; margin: 0;
+      background: #ffffff; border-bottom: 1px solid #e5e7eb;
+      font-size: 1rem; display: flex; align-items: center; gap: 8px; font-weight: 600;
+    }
+    .sidebar a {
+      color: #111827; display: block; padding: 10px 20px; text-decoration: none; font-size: 0.95rem;
+      border-left: 3px solid transparent;
+    }
+    .sidebar a:hover { background: #f3f4f6; }
+    .sidebar a.active {
+      background: #eef2ff; border-left-color: #3b82f6; color: #1d4ed8; font-weight: 600;
+    }
+
+    /* Content area */
+    .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .content-inner { padding: 20px; }
+    .navbar { border-bottom: 1px solid #dee2e6; }
+
+    /* Suggestions dropdown */
+    #global-search-suggest { max-height: 300px; overflow: auto; }
+    #global-search-suggest .list-group-item.small.bg-light { position: sticky; top: 0; z-index: 1; }
+
+    /* Mobile: slide-in sidebar */
+    @media (max-width: 991.98px) {
+      .sidebar { position: fixed; z-index: 1040; top: 0; left: 0; height: 100vh; transform: translateX(0); }
+      .sidebar.collapsed { transform: translateX(-100%); }
+      .content-inner { padding-top: 72px; }
+    }
+
+    /* Optional: improve scrollbar look (WebKit) */
+    .sidebar::-webkit-scrollbar { width: 8px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 8px; }
+
+    /* Print: hide app chrome */
+    @media print {
+      .sidebar, .navbar, .no-print { display: none !important; }
+      .content-inner { padding: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="brand">🧾 POS Menu</div>
+
+    {% with name=request.resolver_match.url_name %}
+      <!-- Dashboard -->
+      <a href="{% url 'dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}">🏠 Dashboard</a>
+
+      <!-- Inventory -->
+      <a href="{% url 'inventory_dashboard' %}" class="{% if name == 'inventory_dashboard' %}active{% endif %}">📦 Inventory</a>
+
+      <!-- Products -->
+      <a href="{% url 'product_list' %}"
+         class="{% if name == 'product_list' or name == 'product_create' or name == 'product_update' %}active{% endif %}">
+         🛒 Products
+      </a>
+
+      <!-- Categories -->
+      <a href="{% url 'category_list' %}"
+         class="{% if name == 'category_list' or name == 'category_create' or name == 'category_update' or name == 'subcategory_create' or name == 'subcategory_update' %}active{% endif %}">
+         📂 Categories
+      </a>
+
+      <!-- Customers -->
+      <a href="{% url 'customer_list' %}" class="{% if name == 'customer_list' %}active{% endif %}">👥 Customers</a>
+
+      <!-- Suppliers -->
+      <a href="{% url 'supplier_list' %}"
+         class="{% if name == 'supplier_list' or name == 'supplier_create' or name == 'supplier_edit' %}active{% endif %}">
+         🚚 Suppliers
+      </a>
+
+      <!-- Purchases -->
+      <a href="{% url 'purchase_order_list' %}"
+         class="{% if name == 'purchase_order_list' or name == 'purchase_order_create' or name == 'purchase_order_edit' %}active{% endif %}">
+         🧾 Purchases
+      </a>
+
+      <!-- Sales -->
+      <a href="{% url 'sale_order_list' %}"
+         class="{% if name == 'sale_order_list' or name == 'sale_order_create' or name == 'sale_order_edit' %}active{% endif %}">
+         💵 Sales
+      </a>
+
+      <!-- Expenses -->
+      <a href="{% url 'expense_list' %}"
+         class="{% if name == 'expense_list' or name == 'expense_create' or name == 'expense_update' %}active{% endif %}">
+         💰 Expenses
+      </a>
+
+      <!-- Reports -->
+      <a href="{% url 'inventory_report' %}" class="{% if name == 'inventory_report' %}active{% endif %}">📑 Inventory Report</a>
+      <a href="{% url 'inventory_logs' %}" class="{% if name == 'inventory_logs' %}active{% endif %}">📜 Inventory Logs</a>
+      <a href="{% url 'sales_report' %}" class="{% if name == 'sales_report' %}active{% endif %}">📊 Sales Report</a>
+      <a href="{% url 'payments_report' %}" class="{% if name == 'payments_report' %}active{% endif %}">💳 Payments Report</a>
+      <a href="{% url 'purchase_payments_report' %}" class="{% if name == 'purchase_payments_report' %}active{% endif %}">🏦 Purchase Payments</a>
+    {% endwith %}
+  </nav>
+
+  <!-- Main Content -->
+  <div class="content">
+    <nav class="navbar navbar-expand-lg bg-white sticky-top">
+      <div class="container-fluid">
+        <button class="btn btn-outline-secondary btn-sm me-2" id="sidebarToggle" aria-expanded="true" aria-controls="sidebar">☰</button>
+        <span class="navbar-brand">POS System</span>
+
+        <!-- Global Search -->
+        <form class="d-flex ms-auto me-3" role="search" action="{% url 'global_search' %}" method="get" autocomplete="off">
+          <div class="position-relative" style="min-width:280px;">
+            <input class="form-control" type="search" name="q" id="global-search-input"
+                   placeholder="Search products, customers, orders…" aria-label="Search">
+            <div id="global-search-suggest"
+                 class="list-group position-absolute w-100 shadow-sm"
+                 style="z-index:1050; display:none;"></div>
+          </div>
+        </form>
+
+        <div class="ms-0">
+          <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Django messages -->
+    <div class="container-fluid mt-3">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="content-inner">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Load Chart.js ONCE app-wide to avoid duplicate loads / layout loops -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+{% block extra_js %}{% endblock %}
+
+<script>
+  (function(){
+    // Sidebar toggle
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    if (toggle && sidebar) {
+      toggle.addEventListener('click', function(){
+        const collapsed = sidebar.classList.toggle('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+      });
+    }
+  })();
+</script>
+
+<!-- Global Search Suggestions -->
+<script>
+(function(){
+  const input = document.getElementById('global-search-input');
+  const box = document.getElementById('global-search-suggest');
+  if (!input || !box) return;
+
+  let aborter = null, last = '';
+
+  function hide(){ box.style.display = 'none'; box.innerHTML = ''; }
+  function show(){ box.style.display = 'block'; }
+
+  async function fetchSuggest(q){
+    try {
+      if (aborter) aborter.abort();
+      aborter = new AbortController();
+      const res = await fetch("{% url 'global_search_suggest' %}?q="+encodeURIComponent(q), {signal: aborter.signal});
+      if (!res.ok) return {};
+      return await res.json();
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function section(title, items){
+    if (!items || !items.length) return '';
+    let html = `<div class="list-group-item small text-muted fw-semibold bg-light">${title}</div>`;
+    items.forEach(it=>{
+      const url = it.url || '#';
+      const label = it.label || '';
+      html += `<a href="${url}" class="list-group-item list-group-item-action">${label}</a>`;
+    });
+    return html;
+  }
+
+  input.addEventListener('input', async (e)=>{
+    const q = (e.target.value || '').trim();
+    if (!q || q === last) { if (!q) hide(); return; }
+    last = q;
+    const data = await fetchSuggest(q);
+    let html = '';
+    html += section('Products', data.products);
+    html += section('Customers', data.customers);
+    html += section('Suppliers', data.suppliers);
+    html += section('Sales Orders', data.sale_orders);
+    html += section('Purchase Orders', data.purchase_orders);
+    if (html) { box.innerHTML = html; show(); } else { hide(); }
+  });
+
+  input.addEventListener('blur', ()=> setTimeout(hide, 150));
+  input.addEventListener('focus', ()=> { if (box.innerHTML) show(); });
+})();
+</script>
+
+</body>
+</html>

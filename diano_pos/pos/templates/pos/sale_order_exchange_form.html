@@ -1,0 +1,59 @@
+{% extends "pos/base.html" %}
+{% block title %}Exchange Items - Order #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>🔄 Exchange Items (Order #{{ order.id }})</h2>
+  <p><strong>Customer:</strong> {{ order.customer.name }}</p>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <!-- Return Section -->
+    <h5>Return Items</h5>
+    <table class="table table-bordered">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th>
+          <th>Sold Qty</th>
+          <th>Return Qty</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.product.name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>
+            <input type="number" class="form-control"
+                   name="return_qty_{{ item.id }}"
+                   min="0" max="{{ item.quantity }}" value="0">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- New Item Section -->
+    <h5 class="mt-4">New Product</h5>
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Select Product</label>
+        <select name="new_product" class="form-select">
+          <option value="">-- Select Product --</option>
+          {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }} (Stock: {{ p.stock }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Quantity</label>
+        <input type="number" name="new_qty" class="form-control" min="0" value="0">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-info">🔄 Process Exchange</button>
+    <a href="{% url 'sale_order_detail' order.id %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

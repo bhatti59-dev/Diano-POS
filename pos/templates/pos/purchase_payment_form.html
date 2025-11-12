@@ -1,0 +1,27 @@
+{% extends "pos/base.html" %}
+{% load static %}
+{% block title %}Add Purchase Payment{% endblock %}
+{% block content %}
+<h4>Add Payment for PO #{{ order.id }}</h4>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="mb-3">
+    <label class="form-label">Amount</label>
+    {{ form.amount }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Method</label>
+    {{ form.method }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Transaction ID</label>
+    {{ form.transaction_id }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Date/Time</label>
+    {{ form.date }}
+  </div>
+  <button class="btn btn-primary" type="submit">Save Payment</button>
+  <a class="btn btn-secondary" href="{% url 'purchase_order_detail' order.id %}">Cancel</a>
+</form>
+{% endblock %}

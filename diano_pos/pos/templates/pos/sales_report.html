@@ -1,0 +1,33 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Sales Report{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2>Sales Report</h2>
+  {% if sales %}
+      <table class="table table-striped">
+          <thead>
+              <tr>
+                  <th>Date</th>
+                  <th>Invoice #</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for s in sales %}
+                  <tr>
+                      <td>{{ s.date|date:"Y-m-d" }}</td>
+                      <td>{{ s.invoice_number }}</td>
+                      <td>{{ s.customer.name }}</td>
+                      <td>{{ s.total }}</td>
+                  </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  {% else %}
+      <p>No sales found.</p>
+  {% endif %}
+</div>
+{% endblock %}

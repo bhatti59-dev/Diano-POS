@@ -1,0 +1,129 @@
+{% extends "pos/base.html" %}
+{% block title %}New Sale Order{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>🛒 Create Sale Order</h2>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <!-- Customer -->
+    <div class="mb-3">
+      <label class="form-label">Customer</label>
+      {{ form.customer }}
+      {{ form.customer.errors }}
+    </div>
+
+    <!-- Products -->
+    <h4>Products</h4>
+
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+
+    <table class="table table-bordered" id="order-items">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Discount</th>
+          <th>Total</th>
+          <th style="width:80px">
+            <button type="button" class="btn btn-sm btn-success" id="add-row">+</button>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        {% for f in formset %}
+        <tr class="item-row">
+          <td>{{ f.product }} {{ f.product.errors }}</td>
+          <td>{{ f.quantity }} {{ f.quantity.errors }}</td>
+          <td>{{ f.unit_price }} {{ f.unit_price.errors }}</td>
+          <td>{{ f.discount }} {{ f.discount.errors }}</td>
+          <td class="line-total">0.00</td>
+          <td>
+            {{ f.DELETE }}  {# hidden delete checkbox used when removing #}
+            <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {# Template for new rows — Django provides empty_form with __prefix__ placeholder #}
+    <template id="empty-form-template">
+      <tr class="item-row">
+        <td>{{ formset.empty_form.product }}</td>
+        <td>{{ formset.empty_form.quantity }}</td>
+        <td>{{ formset.empty_form.unit_price }}</td>
+        <td>{{ formset.empty_form.discount }}</td>
+        <td class="line-total">0.00</td>
+        <td>
+          {{ formset.empty_form.DELETE }}
+          <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+        </td>
+      </tr>
+    </template>
+
+    <button type="submit" class="btn btn-primary">💾 Save Order</button>
+    <a href="{% url 'sale_order_list' %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function(){
+
+  const $body = $("#items-body");
+  const tmpl  = document.getElementById("empty-form-template").innerHTML;
+  const prefix = "{{ formset.prefix }}"; // default is formset's auto prefix
+  const $totalForms = $(`#id_${prefix}-TOTAL_FORMS`);
+
+  function fmt(n){ return (Math.round(n*100)/100).toFixed(2); }
+  function toNum(v){ return parseFloat(v||0) || 0; }
+
+  // Recalc a row’s total
+  function recalcRow($row){
+    const qty  = toNum($row.find(`input[name$="-quantity"]`).val());
+    const price= toNum($row.find(`input[name$="-unit_price"]`).val());
+    const disc = toNum($row.find(`input[name$="-discount"]`).val());
+    const total = Math.max(0, (qty * price) - disc);
+    $row.find(".line-total").text(fmt(total));
+  }
+
+  // Add new row from empty_form
+  $("#add-row").on("click", function(){
+    let index = parseInt($totalForms.val(), 10) || 0;
+    const rowHtml = tmpl.replace(/__prefix__/g, index);
+    $body.append(rowHtml);
+    $totalForms.val(index + 1);
+  });
+
+  // Mark a row for deletion (don’t remove from DOM; hide it)
+  $body.on("click", ".remove-row", function(){
+    const $tr = $(this).closest("tr");
+    const $del = $tr.find(`input[name$="-DELETE"]`);
+    if ($del.length){
+      $del.prop("checked", true);
+      $tr.hide();
+    } else {
+      // fallback (shouldn't occur if DELETE exists)
+      $tr.remove();
+      // Note: do NOT decrement TOTAL_FORMS; indexes must remain contiguous
+    }
+  });
+
+  // Live line totals
+  $body.on("input", "input", function(){
+    recalcRow($(this).closest("tr"));
+  });
+
+  // Initial compute for existing rows
+  $body.find("tr.item-row").each(function(){ recalcRow($(this)); });
+
+});
+</script>
+{% endblock %}

@@ -1,0 +1,342 @@
+{% extends "pos/base.html" %}
+{% block title %}New Sale Order{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>🛒 Create Sale Order</h2>
+
+  <!-- Messages -->
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post" novalidate id="sale-order-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% if form.sale_date %}
+    <div class="mb-3">
+      <label class="form-label">Date/Time</label>
+      {{ form.sale_date }}
+    </div>
+    {% endif %}
+
+    <!-- CUSTOMER + PREVIOUS BALANCE + ORDER DISCOUNT -->
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Customer & Balance</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Customer</label>
+            {{ form.customer }}
+            {{ form.customer.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label d-flex align-items-center justify-content-between">
+              <span>Previous Balance</span>
+              <span class="form-check form-switch ms-2">
+                <input class="form-check-input" type="checkbox" id="toggle-edit-prev">
+                <label class="form-check-label small" for="toggle-edit-prev">Edit</label>
+              </span>
+            </label>
+            {{ form.previous_balance_display }}
+            {% if form.previous_balance_display.errors %}
+              <div class="text-danger small">{{ form.previous_balance_display.errors|striptags }}</div>
+            {% endif %}
+            <div class="form-text">Turn on “Edit” to override (even if 0).</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Order Discount</label>
+            {{ form.discount_amount }}
+            {{ form.discount_amount.errors }}
+          </div>
+        </div>
+        <div class="row g-3 mt-2">
+          <div class="col-md-4">
+            <label class="form-label">Payment Method (Order)</label>
+            {{ form.payment_method }}
+            {{ form.payment_method.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Note</label>
+            {{ form.note }}
+            {{ form.note.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Balance (After Save)</label>
+            <input type="number" name="balance" id="id_balance" class="form-control" value="0" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <h4>Products</h4>
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+
+    <table class="table table-bordered" id="items-table">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Discount</th>
+          <th>Line Total</th>
+          <th style="width:80px">
+            <button type="button" class="btn btn-sm btn-success" id="add-item">+</button>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        {% for f in formset %}
+        <tr class="item-row">
+          <td>{{ f.product }} {{ f.product.errors }}</td>
+          <td>{{ f.quantity }} {{ f.quantity.errors }}</td>
+          <td>{{ f.unit_price }} {{ f.unit_price.errors }}</td>
+          <td>{{ f.discount }} {{ f.discount.errors }}</td>
+          <td class="line-total">0.00</td>
+          <td>
+            {{ f.DELETE }}
+            <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <template id="empty-form-row">
+      <tr class="item-row">
+        <td>{{ formset.empty_form.product }}</td>
+        <td>{{ formset.empty_form.quantity }}</td>
+        <td>{{ formset.empty_form.unit_price }}</td>
+        <td>{{ formset.empty_form.discount }}</td>
+        <td class="line-total">0.00</td>
+        <td>
+          {{ formset.empty_form.DELETE }}
+          <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+        </td>
+      </tr>
+    </template>
+
+    <!-- PAYMENT ON CREATE -->
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Payment (on Save)</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Payment Amount</label>
+            {{ form.pay_amount }}
+            {% if form.pay_amount.errors %}
+              <div class="text-danger small">{{ form.pay_amount.errors|striptags }}</div>
+            {% endif %}
+            <div id="credit-hint" class="text-muted small mt-1" style="display:none">
+              Credit selected: payment forced to 0.00
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Method</label>
+            {{ form.pay_method }}
+            {% if form.pay_method.errors %}
+              <div class="text-danger small">{{ form.pay_method.errors|striptags }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Transaction ID</label>
+            {{ form.pay_txn }}
+            {% if form.pay_txn.errors %}
+              <div class="text-danger small">{{ form.pay_txn.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Totals (Live)</label>
+            <div class="border rounded p-2 bg-light">
+              <div class="d-flex justify-content-between"><span>Items Subtotal</span><strong id="so-subtotal">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Order Discount</span><strong id="so-discount">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Grand Total</span><strong id="so-grand">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span><u>Total Bill</u> (Prev + Grand)</span><strong id="so-total-bill">0.00</strong></div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between"><span>Payment</span><strong id="so-paid">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Due (This Order)</span><strong id="so-due">0.00</strong></div>
+              <div class="d-flex justify-content-between"><span>Balance After Save</span><strong id="so-balance-after">0.00</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-text mt-2">
+          If you choose <strong>Credit</strong>, payment will be set to 0 and the full Total Bill will be added to the customer’s balance.
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">💾 Save & Print</button>
+    <a href="{% url 'sale_order_list' %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function(){
+
+  // ====== Helpers ======
+  const toNum = (v)=> parseFloat(v || 0) || 0;
+  const fmt   = (n)=> (Math.round(n*100)/100).toFixed(2);
+
+  // Elements & config
+  const prefix      = "{{ formset.prefix }}";
+  const $totalForms = $(`#id_${prefix}-TOTAL_FORMS`);
+  const $itemsBody  = $("#items-body");
+  const tmplHtml    = $("#empty-form-row").html();
+
+  const $customer   = $("#id_customer");
+  const $prevBalInp = $("#id_previous_balance_display");
+  const $disc       = $("#id_discount_amount");
+  const $payAmt     = $("#id_pay_amount");
+  const $payMethod  = $("#id_pay_method");
+  const $creditHint = $("#credit-hint");
+  const $balanceOut = $("#id_balance");
+
+  const $subtotalEl   = $("#so-subtotal");
+  const $discEl       = $("#so-discount");
+  const $grandEl      = $("#so-grand");
+  const $paidEl       = $("#so-paid");
+  const $dueEl        = $("#so-due");
+  const $afterEl      = $("#so-balance-after");
+  const $totalBillEl  = $("#so-total-bill");
+
+  let prevBalance = toNum($prevBalInp.val());
+
+  // Toggle editable previous balance
+  const $toggleEditPrev = $("#toggle-edit-prev");
+  function updatePrevReadonly(){
+    const editable = $toggleEditPrev.is(":checked");
+    $prevBalInp.prop("readonly", !editable);
+  }
+  updatePrevReadonly();
+  $toggleEditPrev.on("change", function(){
+    updatePrevReadonly();
+    $prevBalInp.trigger("input");
+  });
+
+  // ====== Fetch customer previous balance ======
+  async function fetchBalance(custId){
+    if (!custId){
+      prevBalance = 0;
+      $prevBalInp.val(fmt(prevBalance));
+      recalcTotals();
+      return;
+    }
+    try{
+      // Adjust to your URL; if you used /pos/api/customer/<id>/balance/, change here:
+      const res = await fetch(`/customers/${custId}/balance/`);
+      const data = await res.json();
+      prevBalance = toNum(data.balance);
+      $prevBalInp.val(fmt(prevBalance));
+    }catch(e){
+      prevBalance = 0;
+      $prevBalInp.val(fmt(prevBalance));
+    }
+    recalcTotals();
+  }
+
+  // ====== Compute items subtotal (ignores rows marked for deletion) ======
+  function computeItemsSubtotal(){
+    let sub = 0;
+    $itemsBody.find("tr.item-row").each(function(){
+      const $row = $(this);
+      const del = $row.find(`input[name$="-DELETE"]`);
+      if (del.prop("checked")) return;
+
+      const qty = toNum($row.find(`input[name$="-quantity"]`).val());
+      const price = toNum($row.find(`input[name$="-unit_price"]`).val());
+      const d = toNum($row.find(`input[name$="-discount"]`).val());
+      const line = Math.max(0, (qty * price) - d);
+      $row.find(".line-total").text(fmt(line));
+      sub += line;
+    });
+    return sub;
+  }
+
+  // ====== Enforce CREDIT behaviour ======
+  function enforceCredit(){
+    if ($payMethod.val() === "CREDIT"){
+      $payAmt.val("0.00").prop("disabled", true);
+      $creditHint.show();
+    } else {
+      $payAmt.prop("disabled", false);
+      $creditHint.hide();
+    }
+  }
+
+  // ====== Recalc totals and UI ======
+  function recalcTotals(){
+    const sub  = computeItemsSubtotal();
+    const disc = toNum($disc.val());
+    const grand = Math.max(0, sub - disc);
+
+    enforceCredit();
+    const paid = toNum($payAmt.val());
+
+    // TOTAL BILL = previous balance + grand
+    const totalBill = prevBalance + grand;
+
+    const due   = Math.max(0, grand - paid);       // this order’s due
+    const after = prevBalance + due;                // balance after save
+
+    $subtotalEl.text(fmt(sub));
+    $discEl.text(fmt(disc));
+    $grandEl.text(fmt(grand));
+    $totalBillEl.text(fmt(totalBill));
+    $paidEl.text(fmt(paid));
+    $dueEl.text(fmt(due));
+    $afterEl.text(fmt(after));
+    $balanceOut.val(fmt(after));
+  }
+
+  // ====== Add Row ======
+  $("#add-item").on("click", function(){
+    let idx = parseInt($totalForms.val(), 10) || 0;
+    const html = tmplHtml.replace(/__prefix__/g, idx);
+    $itemsBody.append(html);
+    $totalForms.val(idx + 1);
+    recalcTotals();
+  });
+
+  // ====== Remove Row (mark DELETE + hide) ======
+  $itemsBody.on("click", ".remove-row", function(){
+    const $tr = $(this).closest("tr");
+    const $del = $tr.find(`input[name$="-DELETE"]`);
+    if ($del.length){
+      $del.prop("checked", true);
+      $tr.hide();
+    } else {
+      $tr.remove();
+      let total = parseInt($totalForms.val(),10) || 0;
+      if (total > 0) $totalForms.val(total - 1);
+    }
+    recalcTotals();
+  });
+
+  // Binders
+  $itemsBody.on("input change", "input, select", recalcTotals);
+  $disc.on("input change", recalcTotals);
+  $payAmt.on("input change", recalcTotals);
+  $payMethod.on("change", recalcTotals);
+
+  $prevBalInp.on("input change", function(){
+    // If editing is enabled, keep prevBalance synchronized
+    prevBalance = toNum($prevBalInp.val());
+    recalcTotals();
+  });
+
+  $customer.on("change", function(){ fetchBalance($(this).val()); });
+
+  // Init
+  if ($customer.val()) fetchBalance($customer.val());
+  recalcTotals();
+});
+</script>
+{% endblock %}

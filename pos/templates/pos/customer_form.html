@@ -1,22 +1,17 @@
 {% extends "pos/base.html" %}
-
-{% block title %}Category Form{% endblock %}
-
 {% block content %}
-<div class="container mt-4">
-    <h2 class="mb-4">
-        {% if category %}Edit Category{% else %}Add New Customer{% endif %}
-    </h2>
+<div class="container py-4">
+    <h1 class="mb-4">
+        {% if form.instance.pk %}Edit Customer{% else %}New Customer{% endif %}
+    </h1>
 
-    <div class="card shadow p-4">
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn btn-primary">
-                {% if category %}Update{% else %}Save{% endif %}
-            </button>
-            <a href="{% url 'category_list' %}" class="btn btn-secondary">Cancel</a>
-        </form>
-    </div>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-success">
+            {% if form.instance.pk %}Update{% else %}Create{% endif %}
+        </button>
+        <a href="{% url 'customer_list' %}" class="btn btn-secondary">Cancel</a>
+    </form>
 </div>
 {% endblock %}

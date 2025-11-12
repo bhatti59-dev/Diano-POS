@@ -1,0 +1,60 @@
+{% extends "pos/base.html" %}
+{% block title %}Add Product (Purchase){% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px;">
+  <h4 class="mb-3">Add Product (Purchase)</h4>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Main Category</label>
+        {{ form.main_category }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Subcategory</label>
+        {{ form.subcategory }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Name</label>
+        {{ form.name }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Cost Price</label>
+        {{ form.cost_price }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Unit Price</label>
+        {{ form.unit_price }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Initial Stock</label>
+        {{ form.stock }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Reorder Level</label>
+        {{ form.reorder_level }}
+      </div>
+    </div>
+    <div class="mt-3">
+      <button class="btn btn-primary">Save</button>
+      <a class="btn btn-outline-secondary" href="{% url 'product_list' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const mainSel = document.getElementById("id_main_category");
+  const subSel  = document.getElementById("id_subcategory");
+  async function loadSubs(parentId){
+    if (!parentId) { subSel.innerHTML = "<option value=''>---------</option>"; return; }
+    const resp = await fetch("/get-subcategories/" + parentId + "/");
+    const subs = await resp.json();
+    subSel.innerHTML = "<option value=''>---------</option>";
+    subs.forEach(s => subSel.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+  }
+  mainSel?.addEventListener("change", (e)=> loadSubs(e.target.value));
+  // On load (edit)
+  if (mainSel?.value && !subSel.value) { loadSubs(mainSel.value); }
+</script>
+{% endblock %}

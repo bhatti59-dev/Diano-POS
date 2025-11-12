@@ -1,0 +1,87 @@
+{% extends "pos/base.html" %}
+{% block title %}New Sale Order{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>🛒 Create Sale Order</h2>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <!-- Customer -->
+    <div class="mb-3">
+      <label class="form-label">Customer</label>
+      {{ form.customer }}
+    </div>
+
+    <!-- Order Items -->
+    <h4>Products</h4>
+    <table class="table table-bordered" id="order-items">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Discount</th>
+          <th>Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ formset.management_form }}
+        {% for f in formset %}
+        <tr class="item-row">
+          <td>{{ f.product }}</td>
+          <td>{{ f.quantity }}</td>
+          <td>{{ f.unit_price }}</td>
+          <td>{{ f.discount }}</td>
+          <td class="line-total">0</td>
+          <td>
+            {% if forloop.first %}
+              <button type="button" class="btn btn-sm btn-success add-row">+</button>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-danger remove-row">×</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <button type="submit" class="btn btn-primary">💾 Save Order</button>
+    <a href="{% url 'sale_order_list' %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function() {
+  // Add row
+  $("#order-items").on("click", ".add-row", function() {
+    const $lastRow = $("#order-items tbody tr:last");
+    const $newRow = $lastRow.clone(true);
+    $newRow.find("input, select").val("");
+    $newRow.find(".line-total").text("0");
+    $newRow.find(".add-row").removeClass("btn-success add-row").addClass("btn-danger remove-row").text("×");
+    $("#order-items tbody").append($newRow);
+  });
+
+  // Remove row
+  $("#order-items").on("click", ".remove-row", function() {
+    $(this).closest("tr").remove();
+  });
+
+  // Auto calculate line totals
+  $("#order-items").on("input", "input", function() {
+    const $row = $(this).closest("tr");
+    const qty = parseFloat($row.find("input[name$='quantity']").val()) || 0;
+    const price = parseFloat($row.find("input[name$='unit_price']").val()) || 0;
+    const disc = parseFloat($row.find("input[name$='discount']").val()) || 0;
+    const total = (qty * price) - disc;
+    $row.find(".line-total").text(total.toFixed(2));
+  });
+});
+</script>
+{% endblock %}

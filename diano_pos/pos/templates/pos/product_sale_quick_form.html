@@ -1,0 +1,155 @@
+{% extends "pos/base.html" %}
+{% block title %}New Sale Order{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:900px;">
+  <h4 class="mb-3">🛒 Create New Sale Order</h4>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label">Customer</label>
+            {{ form.customer }}
+            <div id="customer-balance" class="small mt-1 text-muted"></div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Sale Date</label>
+            {{ form.sale_date }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Payment Method</label>
+            {{ form.payment_method }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>🧾 Sale Items</strong></div>
+      <div class="card-body">
+        {{ formset.management_form }}
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th width="100">Qty</th>
+              <th width="120">Unit Price</th>
+              <th width="120">Line Total</th>
+              <th width="60"></th>
+            </tr>
+          </thead>
+          <tbody id="formset-body">
+            {% for form in formset %}
+              <tr class="form-row">
+                <td>{{ form.product }}</td>
+                <td>{{ form.quantity }}</td>
+                <td>{{ form.unit_price }}</td>
+                <td>
+                  <input type="text" class="form-control line-total" readonly>
+                </td>
+                <td>
+                  {% if form.instance.pk %}
+                    <input type="checkbox" name="{{ form.prefix }}-DELETE"> ❌
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Discount</label>
+            {{ form.discount_amount }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Pay Now</label>
+            {{ form.pay_amount }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Transaction ID</label>
+            {{ form.pay_txn }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button class="btn btn-success px-4">💾 Save Sale</button>
+      <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const customerSelect = document.getElementById("id_customer");
+  const balanceDiv = document.getElementById("customer-balance");
+  const balanceUrl = "/ajax/get_customer_balance/"; // ✅ Fixed endpoint
+
+  function showBalanceText(balanceValue) {
+    if (balanceValue === null || balanceValue === undefined) {
+      balanceDiv.textContent = "Balance not available";
+      balanceDiv.classList.remove("text-success", "text-danger");
+      return;
+    }
+    const bal = parseFloat(balanceValue) || 0;
+    const formatted = new Intl.NumberFormat('en-PK', {
+      style: 'currency',
+      currency: 'PKR',
+      maximumFractionDigits: 2
+    }).format(bal);
+    balanceDiv.textContent = `Current Balance: ${formatted}`;
+    balanceDiv.classList.remove("text-success", "text-danger");
+    balanceDiv.classList.add(bal > 0 ? "text-danger" : "text-success");
+  }
+
+  async function updateCustomerBalance(customerId) {
+    if (!customerId) {
+      balanceDiv.textContent = "";
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${balanceUrl}?customer_id=${customerId}`, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+
+      if (!resp.ok) {
+        balanceDiv.textContent = "Error fetching balance";
+        return;
+      }
+
+      const data = await resp.json();
+      if (data.balance !== undefined && data.balance !== null) {
+        showBalanceText(data.balance);
+      } else {
+        balanceDiv.textContent = "No balance available";
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+      balanceDiv.textContent = "Network error fetching balance";
+    }
+  }
+
+  if (customerSelect) {
+    customerSelect.addEventListener("change", function() {
+      updateCustomerBalance(this.value);
+    });
+
+    // Auto-load for pre-selected customer
+    if (customerSelect.value) updateCustomerBalance(customerSelect.value);
+  }
+});
+</script>
+{% endblock %}

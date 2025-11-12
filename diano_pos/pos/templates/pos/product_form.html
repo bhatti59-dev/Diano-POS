@@ -1,0 +1,104 @@
+{% extends "pos/base.html" %}
+{% load static %}
+
+{% block title %}
+  {% if product %}Edit Product{% else %}Add Product{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:820px;">
+  <h4 class="mb-3">{% if product %}Edit Product{% else %}Add Product{% endif %}</h4>
+
+  <!-- ✅ Only ONE form -->
+  <form method="post">
+      {% csrf_token %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="id_category" class="form-label">Main Category</label>
+          {{ form.category }}
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_name" class="form-label">Product Name</label>
+          {{ form.name }}
+        </div>
+
+        <div class="col-md-3">
+          <label for="id_cost_price" class="form-label">Cost Price</label>
+          {{ form.cost_price }}
+        </div>
+
+        <div class="col-md-3">
+          <label for="id_unit_price" class="form-label">Unit Price</label>
+          {{ form.unit_price }}
+        </div>
+
+        <div class="col-md-3">
+          <label for="id_stock" class="form-label">Stock</label>
+          {{ form.stock }}
+        </div>
+
+        <div class="col-md-3">
+          <label for="id_reorder_level" class="form-label">Reorder Level</label>
+          {{ form.reorder_level }}
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const mainSelect = document.getElementById("id_category");      // main category select
+  const subSelect  = document.getElementById("id_subcategory");   // subcategory select
+  const urlPattern = document.getElementById("productForm").dataset.subsUrl; // e.g. "/ajax/subcategories/0/"
+
+  function subsUrlFor(catId) {
+    return urlPattern.replace(/0\/?$/, catId + "/");
+  }
+
+  function setOptions(options, selectedId) {
+    let html = '<option value="">-- Select Subcategory --</option>';
+    options.forEach(o => {
+      const sel = (String(o.id) === String(selectedId)) ? ' selected' : '';
+      html += `<option value="${o.id}"${sel}>${o.name}</option>`;
+    });
+    subSelect.innerHTML = html;
+  }
+
+  function reset(msg) {
+    subSelect.innerHTML = `<option value="">-- ${msg} --</option>`;
+  }
+
+  async function loadSubcategories(mainId, preselectId=null) {
+    if (!mainId) { reset("Select a Category first"); return; }
+    reset("Loading...");
+    try {
+      const resp = await fetch(subsUrlFor(mainId), { credentials: "same-origin" });
+      const data = await resp.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        reset("No subcategories");
+        return;
+      }
+      setOptions(data, preselectId);
+    } catch (e) {
+      console.error(e);
+      reset("Error loading");
+    }
+  }
+
+  // On change of main category
+  mainSelect.addEventListener("change", () => loadSubcategories(mainSelect.value));
+
+  // Pre-populate if editing an existing product
+  const initialMain = mainSelect.value;
+  const initialSub  = subSelect.dataset.selected; // if you pass from backend
+  if (initialMain) loadSubcategories(initialMain, initialSub);
+});
+</script>
+{% endblock %}

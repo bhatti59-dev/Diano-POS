@@ -1,0 +1,14 @@
+{% extends "pos/base.html" %}
+{% block title %}Adjust Stock{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h3 class="mb-3">🛠️ Manual Stock Adjustment</h3>
+  <form method="post" class="card p-3 shadow-sm">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-success">Save Adjustment</button>
+    <a href="{% url 'inventory_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+  <p class="text-muted mt-2">Tip: Use negative quantity for removing stock (e.g., damage/loss).</p>
+</div>
+{% endblock %}

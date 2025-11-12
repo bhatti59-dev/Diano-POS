@@ -1,0 +1,77 @@
+{% extends "pos/base.html" %}
+{% block title %}Customer Ledger Report{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-4 text-center">📘 Customer Ledger Report</h2>
+
+  <!-- Filter Form -->
+  <form method="get" class="row g-3 mb-4">
+    <div class="col-md-6">
+      <label class="form-label">Select Customer</label>
+      <select name="customer" class="form-select" required>
+        <option value="">-- Choose Customer --</option>
+        {% for c in customers %}
+        <option value="{{ c.id }}" {% if request.GET.customer == c.id|stringformat:'s' %}selected{% endif %}>
+          {{ c.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3 align-self-end">
+      <button class="btn btn-primary w-100">🔍 View Ledger</button>
+    </div>
+
+    <div class="col-md-3 align-self-end">
+      {% if selected_customer %}
+      <a href="?customer={{ selected_customer.id }}&pdf=1" class="btn btn-danger w-100">⬇️ Download PDF</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if selected_customer %}
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h4 class="mb-3">{{ selected_customer.name }}</h4>
+      <p>Email: {{ selected_customer.email }}</p>
+      <p>Phone: {{ selected_customer.phone }}</p>
+      <p>Current Balance: <strong>{{ selected_customer.balance }}</strong></p>
+    </div>
+  </div>
+
+  <div class="table-responsive mt-4">
+    <table class="table table-striped table-bordered">
+      <thead class="table-dark">
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Invoice No</th>
+          <th>Description</th>
+          <th>Debit (Sale)</th>
+          <th>Credit (Payment)</th>
+          <th>Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in ledger %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ entry.date|date:"Y-m-d" }}</td>
+          <td>{{ entry.invoice_no }}</td>
+          <td>{{ entry.description }}</td>
+          <td>{{ entry.debit }}</td>
+          <td>{{ entry.credit }}</td>
+          <td>{{ entry.balance }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center text-muted">No transactions found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

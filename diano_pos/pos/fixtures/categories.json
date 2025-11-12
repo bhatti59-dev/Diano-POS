@@ -1,0 +1,48 @@
+[
+  {
+    "model": "pos.category",
+    "pk": 1,
+    "fields": { "name": "Emulsion", "parent": null }
+  },
+  { "model": "pos.category", "pk": 2, "fields": { "name": "Emulsion Bucket SV", "parent": 1 } },
+  { "model": "pos.category", "pk": 3, "fields": { "name": "Emulsion Bucket Eco.", "parent": 1 } },
+  { "model": "pos.category", "pk": 4, "fields": { "name": "Emulsion Bag Eco", "parent": 1 } },
+
+  {
+    "model": "pos.category",
+    "pk": 5,
+    "fields": { "name": "Weather", "parent": null }
+  },
+  { "model": "pos.category", "pk": 6, "fields": { "name": "Weather Bucket", "parent": 5 } },
+  { "model": "pos.category", "pk": 7, "fields": { "name": "Weather Quarter", "parent": 5 } },
+  { "model": "pos.category", "pk": 8, "fields": { "name": "Weather Gallon", "parent": 5 } },
+
+  {
+    "model": "pos.category",
+    "pk": 9,
+    "fields": { "name": "Wall Putty", "parent": null }
+  },
+  { "model": "pos.category", "pk": 10, "fields": { "name": "Wall Putty Bag", "parent": 9 } },
+  { "model": "pos.category", "pk": 11, "fields": { "name": "Wall Putty Bucket SV", "parent": 9 } },
+  { "model": "pos.category", "pk": 12, "fields": { "name": "Wall Putty Bucket SP", "parent": 9 } },
+  { "model": "pos.category", "pk": 13, "fields": { "name": "Wall Putty Exterior", "parent": 9 } },
+  { "model": "pos.category", "pk": 14, "fields": { "name": "Wall Putty Gallon SP", "parent": 9 } },
+  { "model": "pos.category", "pk": 15, "fields": { "name": "Wall Putty Bag SV", "parent": 9 } },
+  { "model": "pos.category", "pk": 16, "fields": { "name": "Wall Putty Bag SP", "parent": 9 } },
+
+  {
+    "model": "pos.category",
+    "pk": 17,
+    "fields": { "name": "Primer", "parent": null }
+  },
+  { "model": "pos.category", "pk": 18, "fields": { "name": "Primer Exterior", "parent": 17 } },
+  { "model": "pos.category", "pk": 19, "fields": { "name": "Primer Interior", "parent": 17 } },
+  { "model": "pos.category", "pk": 20, "fields": { "name": "Primer Exterior Gallon", "parent": 17 } },
+  { "model": "pos.category", "pk": 21, "fields": { "name": "Primer Interior Gallon", "parent": 17 } },
+
+  {
+    "model": "pos.category",
+    "pk": 22,
+    "fields": { "name": "Gutka", "parent": null }
+  }
+]

@@ -1,0 +1,23 @@
+{% extends "pos/base.html" %}
+{% block title %}{% if category %}Edit Category{% else %}Add Category{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:720px;">
+  <h4 class="mb-3">{% if category %}Edit Category{% else %}Add Category{% endif %}</h4>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Name</label>
+          {{ form.name }}
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary">{% if category %}Update{% else %}Save{% endif %}</button>
+          <a class="btn btn-light" href="{% url 'category_list' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

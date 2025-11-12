@@ -1,0 +1,198 @@
+{% extends "pos/base.html" %}
+{% block title %}Invoice #{{ order.id }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ---- A4 single page print setup ---- */
+@media print {
+  @page {
+    size: A4;             /* 8.27in × 11.69in (portrait) */
+    margin: 0.5in;        /* adjust if your printer needs more/less */
+  }
+  html, body {
+    width: 8.27in;
+    height: 11.69in;
+    background: #fff !important;
+  }
+  .navbar, .sidebar, .no-print { display: none !important; }
+  .content-inner { padding: 0 !important; }
+
+  /* Make sure sections don't split awkwardly */
+  .avoid-break { page-break-inside: avoid; }
+  .print-card { box-shadow: none !important; border: 0 !important; }
+}
+
+/* Screen preview box (same A4 width), nice shadow for preview only */
+.print-surface {
+  width: 8.27in;
+  min-height: 11.69in;
+  background: #fff;
+  margin: 1rem auto;
+  box-shadow: 0 0.6rem 1.6rem rgba(0,0,0,.08);
+  padding: 0.5in;     /* matches @page margin, so content looks identical */
+  color: #111;
+  font-size: 12pt;
+  line-height: 1.25;
+}
+
+.h6, h6 { font-size: 0.95rem; }
+.small { font-size: .86rem; color: #6c757d; }
+
+/* Header layout */
+.inv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.brand-block h3 { margin: 0; }
+.meta-block { text-align: right; }
+
+/* Bill-to / Bill-from boxes */
+.box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
+
+/* Items table */
+.table-invoice { width: 100%; border-collapse: collapse; font-size: 11pt; }
+.table-invoice th, .table-invoice td { border: 1px solid #e5e7eb; padding: 8px; vertical-align: top; }
+.table-invoice thead th { background: #f8fafc; }
+
+/* Totals table (right aligned) */
+.totals { width: 40%; margin-left: auto; border-collapse: collapse; font-size: 11pt; }
+.totals td, .totals th { padding: 6px 8px; }
+.totals .label { text-align: right; padding-right: 8px; color: #374151; }
+.totals .val { text-align: right; font-weight: 600; }
+
+/* Signature area */
+.sig-row { display: flex; justify-content: space-between; gap: 24px; margin-top: 24px; }
+.sig-box { flex: 1; text-align: center; border-top: 1px dashed #aaa; padding-top: 8px; }
+
+/* Tighten to ensure single page */
+.section-tight { margin-top: 10px; margin-bottom: 10px; }
+hr { margin: 10px 0; border-color: #e5e7eb; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container no-print mt-3">
+  <div class="d-flex gap-2">
+    <a href="{% url 'sale_order_detail' order.id %}" class="btn btn-secondary btn-sm">Back</a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">Print</button>
+  </div>
+</div>
+
+<div class="print-surface print-card">
+  <!-- Header -->
+  <div class="inv-header avoid-break">
+    <div class="brand-block">
+      <!-- Your logo (optional) -->
+      {# <img src="{% static 'img/logo.png' %}" alt="Logo" style="height:48px"> #}
+      <h3>INVOICE</h3>
+      <div class="small">Bill / Tax Invoice</div>
+    </div>
+    <div class="meta-block">
+      <div><strong>Invoice #:</strong> {{ order.id }}</div>
+      <div><strong>Date:</strong> {{ order.sale_date|date:"Y-m-d H:i" }}</div>
+      {% if order.customer %}
+      <div><strong>Customer Code:</strong> {{ order.customer.id }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="section-tight avoid-break" style="display:flex; gap:16px; margin-top:10px;">
+    <div class="box" style="flex:1;">
+      <div class="h6">From</div>
+      <div><strong>{{ company_name|default:"AHI Paints" }}</strong></div>
+      <div>{{ company_address|default:"Barahma Interchange Bahtar," }}</div>
+      <div>Phone: {{ company_phone|default:"0310-5971600" }}</div>
+      <div>Phone: {{ company_phone|default:"0370-0370539" }}</div>
+    </div>
+    <div class="box" style="flex:1;">
+      <div class="h6">Bill To</div>
+      {% if order.customer %}
+        <div><strong>{{ order.customer.name }}</strong></div>
+        {% if order.customer.phone %}<div>Phone: {{ order.customer.phone }}</div>{% endif %}
+      {% else %}
+        <div><em>Walk-in Customer</em></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Items -->
+  <div class="section-tight avoid-break">
+    <table class="table-invoice">
+      <thead>
+        <tr>
+          <th style="width: 6%;">#</th>
+          <th>Product</th>
+          <th style="width: 12%; text-align:right;">Qty</th>
+          <th style="width: 16%; text-align:right;">Unit Price</th>
+          <th style="width: 16%; text-align:right;">Discount</th>
+          <th style="width: 18%; text-align:right;">Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in order.items.all %}
+        <tr>
+          <td style="text-align:center;">{{ forloop.counter }}</td>
+          <td>{{ it.product.name }}</td>
+          <td style="text-align:right;">{{ it.quantity }}</td>
+          <td style="text-align:right;">{{ it.unit_price }}</td>
+          <td style="text-align:right;">{{ it.discount|default:"0.00" }}</td>
+          <td style="text-align:right;">{{ it.line_total }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center; color:#6b7280;">No items.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Totals -->
+  <div class="section-tight avoid-break">
+    <table class="totals">
+      <tbody>
+        <tr>
+          <td class="label">Subtotal:</td>
+          <td class="val">{{ order.subtotal }}</td>
+        </tr>
+        <tr>
+          <td class="label">Discount:</td>
+          <td class="val">{{ order.discount_amount }}</td>
+        </tr>
+        <tr>
+          <td class="label">Grand Total:</td>
+          <td class="val"><strong>{{ order.grand_total }}</strong></td>
+        </tr>
+        <tr>
+          <td class="label">Paid:</td>
+          <td class="val">{{ order.amount_paid|default:"0.00" }}</td>
+        </tr>
+        <tr>
+          <td class="label">Amount Due:</td>
+          <td class="val"><strong>{{ order.amount_due|default:"0.00" }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {% if order.note %}
+  <div class="section-tight small avoid-break">
+    <strong>Note:</strong> {{ order.note }}
+  </div>
+  {% endif %}
+
+  <!-- Signature -->
+  <div class="sig-row avoid-break">
+    
+    <div class="sig-box">Authorized Signature</div>
+  </div>
+
+  <div class="small" style="margin-top:10px; text-align:center; color:#6b7280;">
+    Thank you for your business!
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Auto-open the print dialog after layout
+  window.addEventListener('load', function(){
+    setTimeout(()=>window.print(), 150);
+  });
+</script>
+{% endblock %}

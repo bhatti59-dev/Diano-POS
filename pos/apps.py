@@ -1,3 +1,4 @@
+# pos/apps.py
 from django.apps import AppConfig
 
 class PosConfig(AppConfig):
@@ -5,5 +6,5 @@ class PosConfig(AppConfig):
     name = "pos"
 
     def ready(self):
-        # Import signals
+        # Import signals here so it runs after models are ready
         from . import signals  # noqa

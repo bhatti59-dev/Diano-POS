@@ -1,0 +1,60 @@
+{% extends "pos/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h4 class="mb-3">Payments (Sales)</h4>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <select class="form-select" name="method">
+      <option value="">All methods</option>
+      <option value="CASH" {% if method == "CASH" %}selected{% endif %}>Cash</option>
+      <option value="CARD" {% if method == "CARD" %}selected{% endif %}>Card</option>
+      <option value="BANK" {% if method == "BANK" %}selected{% endif %}>Bank Transfer</option>
+      <option value="OTHER" {% if method == "OTHER" %}selected{% endif %}>Other</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <input type="search" class="form-control" name="q"
+           placeholder="Order # / Customer / Txn ID"
+           value="{{ q|default:'' }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Apply</button>
+    {% if q or method %}<a class="btn btn-outline-secondary" href=".">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="container">
+    <h2 class="mb-4">💳 Payments</h2>
+    <a href="{% url 'payment_create' %}" class="btn btn-primary mb-3">Add Payment</a>
+
+    <table class="table table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Sale / Purchase</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Transaction ID</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in payments %}
+            <tr>
+                <td>{{ p.id }}</td>
+                <td>
+                    {% if p.sale %} Sale #{{ p.sale.id }} {% endif %}
+                    {% if p.purchase %} Purchase #{{ p.purchase.id }} {% endif %}
+                </td>
+                <td>{{ p.get_method_display }}</td>
+                <td>Rs. {{ p.amount }}</td>
+                <td>{{ p.transaction_id|default:"-" }}</td>
+                <td>{{ p.date|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center">No payments recorded.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

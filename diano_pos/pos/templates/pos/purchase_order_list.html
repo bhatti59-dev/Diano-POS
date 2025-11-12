@@ -1,0 +1,56 @@
+{% extends "pos/base.html" %}
+{% load humanize %}
+
+{% block content %}
+<h4 class="mb-3">Purchase Orders</h4>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <input type="search" class="form-control" name="q"
+           placeholder="PO # / Supplier / Note"
+           value="{{ q|default:'' }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href=".">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Purchase Orders</h3>
+    <a class="btn btn-primary" href="{% url 'purchase_order_create' %}">New Purchase</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Supplier</th>
+            <th>Date</th>
+            <th class="text-end">Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td>#{{ o.id }}</td>
+            <td>{{ o.supplier }}</td>
+            <td>{{ o.purchase_date|date:"Y-m-d H:i" }}</td>
+            <td class="text-end">{{ o.grand_total|floatformat:2 }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'purchase_order_detail' o.id %}">View</a>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'purchase_order_edit' o.id %}">Edit</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center py-4 text-muted">No purchase orders yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

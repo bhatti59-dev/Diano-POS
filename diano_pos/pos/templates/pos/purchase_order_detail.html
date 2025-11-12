@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Purchase Order #{{ order.id }}</h3>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'purchase_order_edit' order.id %}">Edit</a>
+      <form method="post" action="{% url 'purchase_order_delete' order.id %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-danger" type="submit" onclick="return confirm('Delete this order?')">Delete</button>
+      </form>
+      <a class="btn btn-secondary" href="{% url 'purchase_order_list' %}">Back</a>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div><strong>Supplier:</strong> {{ order.supplier }}</div>
+      <div><strong>Date:</strong> {{ order.purchase_date|date:"Y-m-d H:i" }}</div>
+      {% if order.note %}<div class="mt-2"><strong>Note:</strong> {{ order.note }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Items</div>
+    <div class="card-body p-0">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width:50%">Product</th>
+            <th class="text-end">Qty</th>
+            <th class="text-end">Unit Price</th>
+            <th class="text-end">Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in order.items.all %}
+          <tr>
+            <td>{{ it.product.name }}</td>
+            <td class="text-end">{{ it.quantity|intcomma }}</td>
+            <td class="text-end">{{ it.unit_price|floatformat:2 }}</td>
+            <td class="text-end">{{ it.line_total|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center py-4 text-muted">No items</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3" class="text-end">Subtotal</th>
+            <th class="text-end">{{ order.subtotal|floatformat:2 }}</th>
+          </tr>
+          <tr>
+            <th colspan="3" class="text-end">Discount</th>
+            <th class="text-end">-{{ order.discount_amount|floatformat:2 }}</th>
+          </tr>
+          <tr>
+            <th colspan="3" class="text-end">Grand Total</th>
+            <th class="text-end">{{ order.grand_total|floatformat:2 }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

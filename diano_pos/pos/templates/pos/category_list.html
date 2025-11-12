@@ -1,0 +1,48 @@
+{% extends "pos/base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Categories</h3>
+    <div class="d-flex gap-2">
+      <a class="btn btn-primary" href="{% url 'category_create' %}">+ Add Main Category</a>
+      
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>Name</th>
+              <th>Parent</th>
+              <th style="width:140px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in categories %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td class="fw-semibold">{{ c.name }}</td>
+                <td>
+                  {% if c.parent %} {{ c.parent.name }} {% else %} — {% endif %}
+                </td>
+                <td>
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'category_update' c.id %}">Edit</a>
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'category_delete' c.id %}">Delete</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No categories yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

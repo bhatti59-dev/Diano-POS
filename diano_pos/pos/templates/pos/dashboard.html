@@ -1,0 +1,398 @@
+{% extends "pos/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<style>
+  .kpi-card {
+    background: linear-gradient(135deg,#f8f9fa,#fff);
+    transition: transform .2s ease, box-shadow .2s ease;
+    border-radius: 1rem;
+    border: 0;
+  }
+  .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 1rem 2rem rgba(0,0,0,.1); }
+  .chart-card { border-radius: 1rem; border: 0; }
+  .module-card { border-radius: 1rem; transition: transform .2s ease; border: 1px solid rgba(0,0,0,.06); }
+  .module-card:hover { transform: translateY(-3px); }
+  .muted { color: #6c757d; }
+  .counter { display:inline-block; min-width: 4ch; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col">
+      <h1 class="fw-bold">Welcome, {{ request.user.first_name|default:request.user.username }} 👋</h1>
+      <p class="text-muted mb-0">Here’s your snapshot for <strong>{{ today|date:"M d, Y" }}</strong>.</p>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <!-- Sales Summary Cards -->
+<div class="row g-4 mt-1">
+  <div class="col-md-4">
+    <div class="card kpi-card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="muted small">Paid Sales</div>
+        <h2 class="fw-bold text-success counter" data-target="{{ paid_sales|default:'0' }}" data-money="1">
+          {{ paid_sales|default:"0" }}
+        </h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="muted small">Due Sales</div>
+        <h2 class="fw-bold text-warning counter" data-target="{{ due_sales|default:'0' }}" data-money="1">
+          {{ due_sales|default:"0" }}
+        </h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="muted small">Total Sales</div>
+        <h2 class="fw-bold text-primary counter" data-target="{{ total_sales|default:'0' }}" data-money="1">
+          {{ total_sales|default:"0" }}
+        </h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <div class="row g-4 mt-1">
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body text-center">
+          <div class="muted small">Today’s Purchases</div>
+          <h2 class="fw-bold text-success counter" data-target="{{ today_purchases|default:'0' }}" data-money="1">
+            {{ today_purchases|default:"0" }}
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body text-center">
+          <div class="muted small">Month Purchases</div>
+          <h2 class="fw-bold text-success counter" data-target="{{ month_purchases|default:'0' }}" data-money="1">
+            {{ month_purchases|default:"0" }}
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body text-center">
+          <div class="muted small">Today’s Profit</div>
+          <h2 class="fw-bold counter {% if today_profit|default:0 >= 0 %}text-success{% else %}text-danger{% endif %}"
+              data-target="{{ today_profit|default:'0' }}" data-money="1">
+            {{ today_profit|default:"0" }}
+          </h2>
+          <div class="muted small">Month Profit:
+            <span class="{% if month_profit|default:0 >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {{ month_profit|default:"0" }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extra KPI: Purchase Payments (This Month) with sparkline -->
+  <div class="row g-4 mt-1">
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="muted small text-center">Purchase Payments (This Month)</div>
+          <h2 class="fw-bold text-info text-center counter" data-target="{{ purchase_payments_month|default:'0' }}" data-money="1">
+            {{ purchase_payments_month|default:"0" }}
+          </h2>
+          <div style="height:70px;">
+            <canvas id="ppSparkline" height="70"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Keep layout balanced with two placeholders (or reuse for future KPIs) -->
+    <div class="col-md-4 d-none d-md-block"></div>
+    <div class="col-md-4 d-none d-md-block"></div>
+  </div>
+
+  <!-- Inventory quicks -->
+  <div class="row g-4 mt-1">
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body text-center">
+          <div class="muted small">Total Products</div>
+          <h2 class="fw-bold text-info counter" data-target="{{ total_products|default:'0' }}">
+            {{ total_products|default:"0" }}
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body text-center">
+          <div class="muted small">Total Stock Units</div>
+          <h2 class="fw-bold text-info counter" data-target="{{ total_stock_units|default:'0' }}">
+            {{ total_stock_units|default:"0" }}
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <a href="{% url 'inventory_dashboard' %}" class="text-decoration-none">
+        <div class="card module-card bg-white h-100">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Inventory</div>
+              <div class="muted small">Manage stock & low-levels</div>
+            </div>
+            <div class="text-primary fs-2">📦</div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Modules Quick Access -->
+  <div class="row g-3 mt-4">
+    <div class="col-md-3">
+      <a href="{% url 'sale_order_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Sales</div>
+              <div class="muted small">Orders & Returns</div>
+            </div>
+            <span class="fs-3">🧾</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'purchase_order_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Purchases</div>
+              <div class="muted small">Vendors & costs</div>
+            </div>
+            <span class="fs-3">📥</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'product_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Products</div>
+              <div class="muted small">Add / edit</div>
+            </div>
+            <span class="fs-3">🏷️</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'customer_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Customers</div>
+              <div class="muted small">CRM & balances</div>
+            </div>
+            <span class="fs-3">👥</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'supplier_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Suppliers</div>
+              <div class="muted small">Contacts</div>
+            </div>
+            <span class="fs-3">🏭</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'expense_list' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Expenses</div>
+              <div class="muted small">Track costs</div>
+            </div>
+            <span class="fs-3">💸</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'payments_report' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Payments</div>
+              <div class="muted small">Inflow report</div>
+            </div>
+            <span class="fs-3">💳</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="{% url 'purchase_payments_report' %}" class="text-decoration-none">
+        <div class="card module-card h-100 p-3">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="fw-bold">Purchase Payments</div>
+              <div class="muted small">Outflow report</div>
+            </div>
+            <span class="fs-3">🏦</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row mt-5">
+    <div class="col-lg-8">
+      <div class="card shadow-sm chart-card">
+        <div class="card-header bg-white border-0">
+          <h6 class="fw-bold mb-0">Sales Trend (Last 30 Days)</h6>
+        </div>
+        <div class="card-body">
+          <canvas id="salesChart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 mt-4 mt-lg-0">
+      <div class="card shadow-sm chart-card h-100">
+        <div class="card-header bg-white border-0">
+          <h6 class="fw-bold mb-0">Top Products</h6>
+        </div>
+        <div class="card-body">
+          <canvas id="topProductsChart" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Existing datasets -->
+<script id="sales-labels" type="application/json">{{ sales_labels|default:"[]"|safe }}</script>
+<script id="sales-data" type="application/json">{{ sales_data|default:"[]"|safe }}</script>
+<script id="top-products-labels" type="application/json">{{ top_products_labels|default:"[]"|safe }}</script>
+<script id="top-products-data" type="application/json">{{ top_products_data|default:"[]"|safe }}</script>
+
+<!-- NEW: purchase payments sparkline datasets -->
+<script id="pp-trend-labels" type="application/json">{{ pp_trend_labels|default:"[]"|safe }}</script>
+<script id="pp-trend-data" type="application/json">{{ pp_trend_data|default:"[]"|safe }}</script>
+
+<script>
+  const salesLabels  = JSON.parse(document.getElementById('sales-labels').textContent);
+  const salesData    = JSON.parse(document.getElementById('sales-data').textContent);
+  const topProdNames = JSON.parse(document.getElementById('top-products-labels').textContent);
+  const topProdSales = JSON.parse(document.getElementById('top-products-data').textContent);
+
+  const ppLabels     = JSON.parse(document.getElementById('pp-trend-labels').textContent || "[]");
+  const ppData       = JSON.parse(document.getElementById('pp-trend-data').textContent || "[]");
+
+  if (document.getElementById('salesChart')) {
+    new Chart(document.getElementById('salesChart'), {
+      type: 'line',
+      data: {
+        labels: salesLabels,
+        datasets: [{
+          label: 'Sales',
+          data: salesData,
+          borderColor: '#0d6efd',
+          backgroundColor: 'rgba(13,110,253,.15)',
+          tension: .4, fill: true,
+          pointRadius: 3, pointHoverRadius: 5
+        }]
+      },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+  }
+
+  if (document.getElementById('topProductsChart')) {
+    new Chart(document.getElementById('topProductsChart'), {
+      type: 'doughnut',
+      data: {
+        labels: topProdNames,
+        datasets: [{ data: topProdSales,
+                     backgroundColor: ['#0d6efd','#6610f2','#198754','#fd7e14','#dc3545'] }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  // Purchase Payments sparkline
+  (function(){
+    const el = document.getElementById('ppSparkline');
+    if (!el) return;
+    new Chart(el, {
+      type: 'line',
+      data: {
+        labels: ppLabels,
+        datasets: [{
+          data: ppData,
+          fill: false,
+          tension: 0.25,
+          pointRadius: 0,
+          borderWidth: 2,
+          borderColor: '#0dcaf0'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: true } },
+        scales: { x: { display: false }, y: { display: false, beginAtZero: true } },
+        elements: { line: { borderJoinStyle: 'round' } }
+      }
+    });
+  })();
+
+  // Counter animation with PKR formatting
+  const pkr = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 2 });
+  document.querySelectorAll('.counter').forEach(el=>{
+    const raw = el.dataset.target || "0";
+    const target = parseFloat(raw) || 0;
+    const isMoney = el.dataset.money === "1";
+    const steps = 45;
+    let i = 0;
+    const tick = () => {
+      i++;
+      const val = target * (i/steps);
+      el.textContent = isMoney ? pkr.format(val) : Math.round(val);
+      if (i < steps) requestAnimationFrame(tick);
+      else el.textContent = isMoney ? pkr.format(target) : target;
+    };
+    requestAnimationFrame(tick);
+  });
+</script>
+{% endblock %}

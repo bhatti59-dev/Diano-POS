@@ -1,60 +1,139 @@
-{% extends "pos/base.html" %}
-{% block title %}Dashboard{% endblock %}
-
+{% extends 'pos/base.html' %}
 {% block content %}
-<div class="container">
-    <h2 class="mb-4">Dashboard</h2>
 
-    <div class="row">
-        <!-- Products -->
-        <div class="col-md-3">
-            <div class="card text-white bg-primary mb-3 shadow">
-                <div class="card-body">
-                    <h5 class="card-title">Products</h5>
-                    <p class="card-text fs-4">{{ total_products }}</p>
-                </div>
-            </div>
-        </div>
+<div class="container-fluid py-4">
+  <h2 class="mb-4 text-primary">📊 Dashboard Overview</h2>
 
-        <!-- Categories -->
-        <div class="col-md-3">
-            <div class="card text-white bg-success mb-3 shadow">
-                <div class="card-body">
-                    <h5 class="card-title">Categories</h5>
-                    <p class="card-text fs-4">{{ total_categories }}</p>
-                </div>
-            </div>
+  <!-- KPIs Row -->
+  <div class="row g-4">
+    {% for title, value, color in kpis %}
+      <div class="col-md-4">
+        <div class="card kpi-card shadow-sm h-100 border-{{ color }}">
+          <div class="card-body text-center">
+            <p class="text-muted mb-1">{{ title }}</p>
+            <h2 class="fw-bold text-{{ color }}">
+              {% if "Sales" in title %}Rs. {% endif %}{{ value|default:0 }}
+            </h2>
+          </div>
         </div>
+      </div>
+    {% endfor %}
+  </div>
 
-        <!-- Customers -->
-        <div class="col-md-3">
-            <div class="card text-white bg-info mb-3 shadow">
-                <div class="card-body">
-                    <h5 class="card-title">Customers</h5>
-                    <p class="card-text fs-4">{{ total_customers }}</p>
-                </div>
-            </div>
+  <!-- Profit Section -->
+  <div class="row mt-4">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body text-center">
+          <h5 class="text-muted">Today's Profit</h5>
+          <h3 class="{% if today_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+            Rs. {{ today_profit|floatformat:2 }}
+          </h3>
         </div>
-
-        <!-- Sales -->
-        <div class="col-md-3">
-            <div class="card text-white bg-warning mb-3 shadow">
-                <div class="card-body">
-                    <h5 class="card-title">Sales</h5>
-                    <p class="card-text fs-4">{{ total_sales }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Revenue -->
-        <div class="col-md-3">
-            <div class="card text-white bg-danger mb-3 shadow">
-                <div class="card-body">
-                    <h5 class="card-title">Revenue</h5>
-                    <p class="card-text fs-4">${{ total_revenue }}</p>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body text-center">
+          <h5 class="text-muted">This Month's Profit</h5>
+          <h3 class="{% if month_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+            Rs. {{ month_profit|floatformat:2 }}
+          </h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales Breakdown -->
+  <div class="row mt-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm text-center">
+        <div class="card-body">
+          <h6>Total Sales</h6>
+          <h4 class="text-primary">Rs. {{ total_sales|floatformat:2 }}</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm text-center">
+        <div class="card-body">
+          <h6>Paid Sales</h6>
+          <h4 class="text-success">Rs. {{ paid_sales|floatformat:2 }}</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm text-center">
+        <div class="card-body">
+          <h6>Due Sales</h6>
+          <h4 class="text-danger">Rs. {{ due_sales|floatformat:2 }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row mt-5">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">Sales Trend (Last 30 Days)</div>
+        <div class="card-body">
+          <canvas id="salesTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">Top Products (30 Days)</div>
+        <div class="card-body">
+          <canvas id="topProductsChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<!-- JS for Charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  // --- Sales Trend Chart ---
+  new Chart(document.getElementById("salesTrendChart"), {
+    type: "line",
+    data: {
+      labels: {{ sales_labels|safe }},
+      datasets: [{
+        label: "Sales (Rs)",
+        data: {{ sales_data|safe }},
+        fill: true,
+        borderColor: "rgba(54,162,235,1)",
+        backgroundColor: "rgba(54,162,235,0.2)",
+        tension: 0.3
+      }]
+    },
+    options: { responsive: true }
+  });
+
+  // --- Top Products Chart ---
+  new Chart(document.getElementById("topProductsChart"), {
+    type: "bar",
+    data: {
+      labels: {{ top_products_labels|safe }},
+      datasets: [{
+        label: "Qty Sold",
+        data: {{ top_products_data|safe }},
+        backgroundColor: "rgba(75,192,192,0.6)",
+        borderColor: "rgba(75,192,192,1)",
+        borderWidth: 1
+      }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+});
+</script>
+
 {% endblock %}

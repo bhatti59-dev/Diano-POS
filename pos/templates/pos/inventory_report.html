@@ -1,0 +1,63 @@
+{% extends "pos/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">📦 Inventory Report</h2>
+
+    <!-- Chart -->
+    <canvas id="inventoryChart" height="120"></canvas>
+
+    <!-- Summary -->
+    <div class="mt-4">
+        <h4>Total Items in Stock: {{ total_items }}</h4>
+    </div>
+<div class="d-flex justify-content-between mb-3">
+    <h2>📊 Inventory Report</h2>
+    <div>
+        <a href="{% url 'export_inventory_csv' %}" class="btn btn-sm btn-outline-primary">CSV</a>
+       
+    </div>
+</div>
+
+    <!-- Table -->
+    <div class="mt-4">
+        <table class="table table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>Category</th>
+                    <th>Total Stock</th>
+                </tr>
+            </thead>
+        
+        </table>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('inventoryChart');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ labels|safe }},
+        datasets: [{
+            label: 'Stock by Category',
+            data: {{ data|safe }},
+            borderWidth: 1,
+            backgroundColor: 'rgba(54, 162, 235, 0.6)',
+            borderColor: 'rgba(54, 162, 235, 1)'
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
